@@ -28,12 +28,10 @@ public class AuthController {
 
     private static class RecoveryEntry {
         final String codigo;
-        final String email;
         final LocalDateTime expira;
 
-        RecoveryEntry(String codigo, String email, LocalDateTime expira) {
+        RecoveryEntry(String codigo, LocalDateTime expira) {
             this.codigo = codigo;
-            this.email = email;
             this.expira = expira;
         }
 
@@ -43,9 +41,9 @@ public class AuthController {
     }
 
     public AuthController(UsuarioRepository usuarioRepository,
-                          JwtUtil jwtUtil,
-                          PasswordEncoder passwordEncoder,
-                          JakartaEmailService emailService) {
+                        JwtUtil jwtUtil,
+                        PasswordEncoder passwordEncoder,
+                        JakartaEmailService emailService) {
         this.usuarioRepository = usuarioRepository;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
@@ -152,7 +150,7 @@ public class AuthController {
         // Generar código de 6 dígitos numérico criptográficamente seguro
         String codigo = String.format("%06d", new java.security.SecureRandom().nextInt(1000000));
         recoveryTokens.put(usuario.getEmail().toLowerCase(),
-                new RecoveryEntry(codigo, usuario.getEmail(), LocalDateTime.now().plusMinutes(15)));
+                new RecoveryEntry(codigo, LocalDateTime.now().plusMinutes(15)));
 
         String nombreCompleto = usuario.getNombres() + " " + usuario.getApellidos();
         boolean enviado = emailService.enviarCodigoRecuperacion(usuario.getEmail(), nombreCompleto, codigo);

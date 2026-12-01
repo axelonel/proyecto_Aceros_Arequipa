@@ -7,7 +7,6 @@ import com.example.demo.repository.*;
 import com.example.demo.service.RutaOptimizationService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalTime;
 import java.util.stream.Collectors;
