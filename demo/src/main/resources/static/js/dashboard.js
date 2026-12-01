@@ -43,6 +43,24 @@ function requireAuth() {
 
 // ─── Fin JWT Helpers ───────────────────────────────────────────────────────────
 
+/**
+ * Renderiza una fila <tr> ordenando automáticamente las celdas <td> según los
+ * atributos data-col="..." de los <th> en la tabla HTML correspondiente.
+ * Así, para reordenar columnas, basta con mover los <th> en el HTML sin tocar JS.
+ */
+function renderRowByHeaders(tbodyEl, colsMap, trAttrs = '') {
+    const table = tbodyEl ? tbodyEl.closest('table') : null;
+    const ths = table ? Array.from(table.querySelectorAll('thead th[data-col]')) : [];
+    if (ths.length === 0) {
+        return `<tr ${trAttrs}>${Object.values(colsMap).join('')}</tr>`;
+    }
+    const cellsHtml = ths.map(th => {
+        const key = th.getAttribute('data-col');
+        return colsMap[key] !== undefined ? colsMap[key] : '<td>—</td>';
+    }).join('');
+    return `<tr ${trAttrs}>${cellsHtml}</tr>`;
+}
+
 /** Escapa caracteres HTML para prevenir inyecciones y errores de renderizado */
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -586,7 +604,7 @@ const FALLBACK_VIEWS = {
             <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 24px;">
                 <table class="report-table" style="margin-bottom: 0;">
                     <thead>
-                        <tr><th>Ruta</th><th>Trayecto</th><th>Tiempo (min)</th><th>Distancia (km)</th><th>Costo (S/)</th><th>Puntaje</th><th>Recomendación</th></tr>
+                        <tr><th data-col="ruta">Ruta</th><th data-col="trayecto">Trayecto</th><th data-col="tiempo">Tiempo (min)</th><th data-col="distancia">Distancia (km)</th><th data-col="costo">Costo (S/)</th><th data-col="puntaje">Puntaje</th><th data-col="recomendacion">Recomendación</th></tr>
                     </thead>
                     <tbody id="reportesTableBody"></tbody>
                 </table>
@@ -635,7 +653,7 @@ const FALLBACK_VIEWS = {
             </div>
             <div class="card-container">
                 <table class="report-table" style="margin-bottom: 0;">
-                    <thead><tr><th>Código</th><th>Fecha / Hora</th><th>Origen → Destino</th><th>Material</th><th>Transportista</th><th>Vehículo</th><th>Dist. / Tiempo</th><th>Costo (S/)</th><th>Recomendación</th></tr></thead>
+                    <thead><tr><th data-col="codigo">Código</th><th data-col="fecha">Fecha / Hora</th><th data-col="trayecto">Origen → Destino</th><th data-col="material">Material</th><th data-col="transportista">Transportista</th><th data-col="vehiculo">Vehículo</th><th data-col="dist_tiempo">Dist. / Tiempo</th><th data-col="costo">Costo (S/)</th><th data-col="recomendacion">Recomendación</th></tr></thead>
                     <tbody id="historialTableBody"></tbody>
                 </table>
             </div>
@@ -659,7 +677,7 @@ const FALLBACK_VIEWS = {
             <div id="noticeBanner" style="display:none; background:#eff6ff; border-left:4px solid #3b82f6; padding:12px 16px; margin-bottom:16px; border-radius:4px; font-size:12.5px; color:#1e40af;"></div>
             <div class="users-table-wrap">
                 <table class="users-table">
-                    <thead><tr><th>ID</th><th>Nombre Completo</th><th>Correo / Usuario</th><th>Rol Asignado</th><th>Código / Teléfono</th><th>Estado</th><th style="text-align: right;">Acciones</th></tr></thead>
+                    <thead><tr><th data-col="id">ID</th><th data-col="nombre">Nombre Completo</th><th data-col="email">Correo / Usuario</th><th data-col="rol">Rol Asignado</th><th data-col="codigo">Código / Teléfono</th><th data-col="estado">Estado</th><th data-col="acciones" style="text-align: right;">Acciones</th></tr></thead>
                     <tbody id="usersTbody"></tbody>
                 </table>
             </div>
@@ -975,7 +993,7 @@ function renderMisRutas(statusFilter = 'TODAS') {
                 <span style="font-size:12.5px; color:#16a34a; font-weight:700;">✅ Entrega Finalizada</span>
             `;
         }
-
+//cuadro de rutas asignadas 
         return `
             <div class="dispatch-card">
                 <div class="dispatch-header">
@@ -1827,17 +1845,15 @@ function renderReportesTable(alternativas) {
         const rec = alt.recomendacion || 'Óptima';
         const badge = alt.badgeClase || 'badge-optima';
 
-        html += `
-            <tr>
-                <td style="font-weight: 700;">${num}</td>
-                <td style="font-weight: 600;">${trayecto}</td>
-                <td>${tiempo}</td>
-                <td>${Number(dist).toFixed(1)}</td>
-                <td>S/ ${Number(costo).toFixed(2)}</td>
-                <td style="font-weight: 700;">${puntaje}</td>
-                <td><span class="${badge}">${rec}</span></td>
-            </tr>
-        `;
+        html += renderRowByHeaders(tbody, {
+            ruta: `<td style="font-weight: 700;">${num}</td>`,
+            trayecto: `<td style="font-weight: 600;">${trayecto}</td>`,
+            tiempo: `<td>${tiempo}</td>`,
+            distancia: `<td>${Number(dist).toFixed(1)}</td>`,
+            costo: `<td>S/ ${Number(costo).toFixed(2)}</td>`,
+            puntaje: `<td style="font-weight: 700;">${puntaje}</td>`,
+            recomendacion: `<td><span class="${badge}">${rec}</span></td>`
+        });
     });
     tbody.innerHTML = html;
 }
@@ -2010,19 +2026,17 @@ function renderHistorialRows(list) {
         const distTiempo = `${Number(item.distanciaKm || 0).toFixed(1)} km / ${Math.round(item.tiempoMin || 0)} min`;
         const costo = item.costo ? `S/ ${Number(item.costo).toFixed(2)}` : 'S/ 85.00';
 
-        html += `
-            <tr>
-                <td style="font-weight: 700; color: #1e293b;">${item.codigo || ('#OPT-' + item.idRuta)}</td>
-                <td style="font-size: 12.5px; color: #475569;">${item.fechaHora || 'Hoy'}</td>
-                <td style="font-weight: 600; color: #0f172a;">${trayecto}</td>
-                <td>${material}${peso}</td>
-                <td>${transportista}</td>
-                <td>${vehiculo}</td>
-                <td style="font-size: 12.5px;">${distTiempo}</td>
-                <td style="font-weight: 700; color: #15803d;">${costo}</td>
-                <td><span class="${badgeClass}">${badgeLabel}</span></td>
-            </tr>
-        `;
+        html += renderRowByHeaders(tbody, {
+            codigo: `<td style="font-weight: 700; color: #1e293b;">${item.codigo || ('#OPT-' + item.idRuta)}</td>`,
+            fecha: `<td style="font-size: 12.5px; color: #475569;">${item.fechaHora || 'Hoy'}</td>`,
+            trayecto: `<td style="font-weight: 600; color: #0f172a;">${trayecto}</td>`,
+            material: `<td>${material}${peso}</td>`,
+            transportista: `<td>${transportista}</td>`,
+            vehiculo: `<td>${vehiculo}</td>`,
+            dist_tiempo: `<td style="font-size: 12.5px;">${distTiempo}</td>`,
+            costo: `<td style="font-weight: 700; color: #15803d;">${costo}</td>`,
+            recomendacion: `<td><span class="${badgeClass}">${badgeLabel}</span></td>`
+        });
     });
     tbody.innerHTML = html;
 }
@@ -2491,22 +2505,20 @@ function renderVehiculosTable(list) {
             ? `<span style="background:#f0fdf4; color:#15803d; padding:3px 8px; border-radius:12px; font-weight:700; font-size:11.5px; border:1px solid #bbf7d0;">🏢 ${nombreFlota}</span>`
             : `<span style="background:#fef2f2; color:#dc2626; padding:3px 8px; border-radius:12px; font-weight:700; font-size:11px; border:1px solid #fecaca;">⚠️ Sin Flota</span>`;
 
-        return `
-            <tr>
-                <td style="font-weight:700; color:#64748b;">#${v.idVehiculo}</td>
-                <td style="font-weight:700; color:#1e293b;"><span style="background:#f1f5f9; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1;">${v.placa}</span></td>
-                <td>${flotaHtml}</td>
-                <td>${v.tipoCamion || 'Plataforma'}</td>
-                <td><strong>${v.modelo || 'Volvo FH 540'}</strong></td>
-                <td style="color:#15803d; font-weight:700;">${v.capacidadMaxTon || 24} Tn</td>
-                <td>${v.volumenMaxM3 ? v.volumenMaxM3 + ' m³' : '32 m³'}</td>
-                <td><span class="${badgeStatus}">${v.estadoOperativo || 'DISPONIBLE'}</span></td>
-                <td style="text-align: right; white-space: nowrap;">
+        return renderRowByHeaders(tbody, {
+            id: `<td style="font-weight:700; color:#64748b;">#${v.idVehiculo}</td>`,
+            placa: `<td style="font-weight:700; color:#1e293b;"><span style="background:#f1f5f9; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1;">${v.placa}</span></td>`,
+            flota: `<td>${flotaHtml}</td>`,
+            tipo: `<td>${v.tipoCamion || 'Plataforma'}</td>`,
+            modelo: `<td><strong>${v.modelo || 'Volvo FH 540'}</strong></td>`,
+            capacidad: `<td style="color:#15803d; font-weight:700;">${v.capacidadMaxTon || 24} Tn</td>`,
+            volumen: `<td>${v.volumenMaxM3 ? v.volumenMaxM3 + ' m³' : '32 m³'}</td>`,
+            estado: `<td><span class="${badgeStatus}">${v.estadoOperativo || 'DISPONIBLE'}</span></td>`,
+            acciones: `<td style="text-align: right; white-space: nowrap;">
                     <button class="btn-action-edit" onclick="openEditVehiculoModal(${v.idVehiculo}, '${v.placa}', '${v.tipoCamion || ''}', '${(v.modelo || '').replace(/'/g, "\'")}', ${v.capacidadMaxTon || 24}, ${v.volumenMaxM3 || 32}, '${v.estadoOperativo || 'DISPONIBLE'}', ${v.idFlota || 1})">Editar</button>
                     <button class="btn-action-del" onclick="deleteVehiculo(${v.idVehiculo}, '${v.placa}')">Eliminar</button>
-                </td>
-            </tr>
-        `;
+                </td>`
+        });
     }).join('');
 }
 
@@ -2731,16 +2743,15 @@ async function loadClientesData() {
                     ? `<span style="background:#eff6ff; color:#1d4ed8; padding:3px 8px; border-radius:12px; font-weight:700; font-size:11px; border:1px solid #bfdbfe;">🚛 ${dispatch.placa} (${dispatch.vehiculo})</span>`
                     : `<button class="btn-sm" style="background:#1e3a8a; color:#fff; border:none; padding:4px 10px; border-radius:4px; font-weight:700; font-size:11px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" onclick="openAssignFromPedido(${p.idPedido})"><span>📋</span> + Asignar Flota</button>`;
 
-                return `
-                    <tr>
-                        <td style="font-weight:700; color:#64748b;">#PED-${p.idPedido}</td>
-                        <td><strong>${p.clienteNombre || 'Cliente General'}</strong><br><small style="color:#64748b;">${p.clienteRuc || ''}</small></td>
-                        <td style="color:#0f172a; font-weight:600;">📦 ${p.tipoMaterial}</td>
-                        <td><strong style="color:#15803d; font-size:13.5px;">${p.pesoT} Tn</strong></td>
-                        <td>${p.direccionDestino}</td>
-                        <td>${asignacionHtml}</td>
-                        <td><span class="${badgeClass}">${p.prioridad}</span></td>
-                        <td>
+                return renderRowByHeaders(tbodyPed, {
+                    id: `<td style="font-weight:700; color:#64748b;">#PED-${p.idPedido}</td>`,
+                    cliente: `<td><strong>${p.clienteNombre || 'Cliente General'}</strong><br><small style="color:#64748b;">${p.clienteRuc || ''}</small></td>`,
+                    material: `<td style="color:#0f172a; font-weight:600;">📦 ${p.tipoMaterial}</td>`,
+                    peso: `<td><strong style="color:#15803d; font-size:13.5px;">${p.pesoT} Tn</strong></td>`,
+                    destino: `<td>${p.direccionDestino}</td>`,
+                    flota: `<td>${asignacionHtml}</td>`,
+                    prioridad: `<td><span class="${badgeClass}">${p.prioridad}</span></td>`,
+                    estado: `<td>
                             <select onchange="quickChangePedidoEstado(${p.idPedido}, this.value)" style="padding:3px 6px; font-size:11.5px; border-radius:4px; font-weight:600; border:1px solid #cbd5e1; background:#f8fafc;">
                                 <option value="REGISTRADO" ${p.estadoPedido === 'REGISTRADO' ? 'selected' : ''}>REGISTRADO</option>
                                 <option value="EN_PROCESO" ${p.estadoPedido === 'EN_PROCESO' ? 'selected' : ''}>EN_PROCESO</option>
@@ -2749,13 +2760,12 @@ async function loadClientesData() {
                                 <option value="ENTREGADO" ${p.estadoPedido === 'ENTREGADO' ? 'selected' : ''}>ENTREGADO</option>
                                 <option value="CANCELADO" ${p.estadoPedido === 'CANCELADO' ? 'selected' : ''}>CANCELADO</option>
                             </select>
-                        </td>
-                        <td style="text-align: right; white-space: nowrap;">
+                        </td>`,
+                    acciones: `<td style="text-align: right; white-space: nowrap;">
                             <button class="btn-action-edit" onclick="openEditPedidoModal(${p.idPedido}, ${p.idCliente || 1}, '${p.tipoMaterial.replace(/'/g, "\'")}', ${p.pesoT}, '${p.direccionDestino.replace(/'/g, "\'")}', '${p.prioridad}', '${p.objetivoOptimizacion}', '${p.estadoPedido}')">Editar</button>
                             <button class="btn-action-del" onclick="deletePedido(${p.idPedido})">Eliminar</button>
-                        </td>
-                    </tr>
-                `;
+                        </td>`
+                });
             }).join('');
         }
     }
@@ -2764,21 +2774,19 @@ async function loadClientesData() {
         if (!memoryClientes || memoryClientes.length === 0) {
             tbodyCli.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">No hay clientes registrados. Haz clic en "+ Registrar Cliente".</td></tr>`;
         } else {
-            tbodyCli.innerHTML = memoryClientes.map(c => `
-                <tr>
-                    <td style="font-weight:700; color:#64748b;">#CLI-${c.idCliente}</td>
-                    <td><strong style="color:#0f172a;">${c.nombre}</strong></td>
-                    <td><span style="font-family:monospace; font-weight:600; background:#f1f5f9; padding:2px 6px; border-radius:4px;">${c.tipoDocumento} ${c.numeroDocumento}</span></td>
-                    <td><small style="color:#475569;">${c.direccionFiscal || 'No registrada'}</small></td>
-                    <td>${c.contactoNombre || 'Contacto Comercial'}</td>
-                    <td>${c.telefono || 'Sin teléfono'}</td>
-                    <td><span class="${c.activo !== false ? 'badge-optima' : 'badge-no-optima'}">${c.activo !== false ? 'ACTIVO' : 'INACTIVO'}</span></td>
-                    <td style="text-align: right; white-space: nowrap;">
+            tbodyCli.innerHTML = memoryClientes.map(c => renderRowByHeaders(tbodyCli, {
+                id: `<td style="font-weight:700; color:#64748b;">#CLI-${c.idCliente}</td>`,
+                nombre: `<td><strong style="color:#0f172a;">${c.nombre}</strong></td>`,
+                documento: `<td><span style="font-family:monospace; font-weight:600; background:#f1f5f9; padding:2px 6px; border-radius:4px;">${c.tipoDocumento} ${c.numeroDocumento}</span></td>`,
+                direccion: `<td><small style="color:#475569;">${c.direccionFiscal || 'No registrada'}</small></td>`,
+                contacto: `<td>${c.contactoNombre || 'Contacto Comercial'}</td>`,
+                telefono: `<td>${c.telefono || 'Sin teléfono'}</td>`,
+                estado: `<td><span class="${c.activo !== false ? 'badge-optima' : 'badge-no-optima'}">${c.activo !== false ? 'ACTIVO' : 'INACTIVO'}</span></td>`,
+                acciones: `<td style="text-align: right; white-space: nowrap;">
                         <button class="btn-action-edit" onclick="openEditClienteModal(${c.idCliente}, '${c.nombre.replace(/'/g, "\'")}', '${c.tipoDocumento}', '${c.numeroDocumento}', '${(c.direccionFiscal || '').replace(/'/g, "\'")}', '${(c.contactoNombre || '').replace(/'/g, "\'")}', '${c.telefono || ''}', '${c.email || ''}')">Editar</button>
                         <button class="btn-action-del" onclick="deleteCliente(${c.idCliente}, '${c.nombre.replace(/'/g, "\'")}')">Eliminar</button>
-                    </td>
-                </tr>
-            `).join('');
+                    </td>`
+            })).join('');
         }
     }
 }
@@ -3125,37 +3133,35 @@ function renderPedidosFlujo(pedidos, clientes) {
             ? '<span class="badge-no-optima">Alta</span>' 
             : (p.prioridad === 'MEDIA' ? '<span class="badge-alternativa">Media</span>' : '<span class="badge-optima">Baja</span>');
 
-        return `
-            <tr>
-                <td style="font-weight:700; color:#0f172a; white-space:nowrap;">
+        return renderRowByHeaders(tbody, {
+            id: `<td style="font-weight:700; color:#0f172a; white-space:nowrap;">
                     #PED-${p.idPedido}
                     <div style="font-size:11px; color:#94a3b8; font-weight:400;">${p.fechaEmision ? new Date(p.fechaEmision).toLocaleDateString() : 'Hoy'}</div>
-                </td>
-                <td style="font-weight:600; color:#1e293b;">${clienteNom}</td>
-                <td>
+                </td>`,
+            cliente: `<td style="font-weight:600; color:#1e293b;">${clienteNom}</td>`,
+            material: `<td>
                     <div style="font-weight:600; color:#334155;">${p.tipoMaterial}</div>
                     <div style="font-size:11.5px; color:#64748b;">${p.pesoT} Tn · ${p.volumenM3 || 0} m³</div>
-                </td>
-                <td style="font-size:12.5px; color:#475569;">${p.direccionDestino}</td>
-                <td>${prioBadge}</td>
-                <td>
+                </td>`,
+            destino: `<td style="font-size:12.5px; color:#475569;">${p.direccionDestino}</td>`,
+            prioridad: `<td>${prioBadge}</td>`,
+            estado: `<td>
                     <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:12px; font-size:11.5px; font-weight:700; background:${badgeBg}; color:${badgeColor}; border:1px solid ${badgeBorder};">
                         ${badgeIcon} ${est}
                     </span>
-                </td>
-                <td style="text-align:center; white-space:nowrap;">
+                </td>`,
+            avance: `<td style="text-align:center; white-space:nowrap;">
                     <div style="display:inline-flex; align-items:center; gap:2px; padding:4px 8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:20px;">
                         ${stepsHtml}
                     </div>
-                </td>
-                <td style="text-align:right; white-space:nowrap;">
+                </td>`,
+            acciones: `<td style="text-align:right; white-space:nowrap;">
                     <div style="display:inline-flex; align-items:center; justify-content:flex-end;">
                         ${actionBtnHtml}
                         ${selectHtml}
                     </div>
-                </td>
-            </tr>
-        `;
+                </td>`
+        });
     }).join('');
 }
 
@@ -3192,22 +3198,20 @@ async function loadRutasData() {
         } else {
             tbody.innerHTML = memoryRutas.map(r => {
                 const badgeClass = r.estado === 'COMPLETADA' ? 'badge-optima' : (r.estado === 'EN_EJECUCION' ? 'badge-alternativa' : 'badge-no-optima');
-                return `
-                    <tr>
-                        <td style="font-weight:700; color:#64748b;">#RUT-${r.id}</td>
-                        <td>${r.fechaRuta || 'Hoy'}</td>
-                        <td><strong>${r.algoritmoUsado || 'Google OR-Tools'}</strong></td>
-                        <td><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:600;">V-${r.vehiculoId || 101}</span></td>
-                        <td style="font-weight:700; color:#0f172a;">${r.distanciaTotalKm || 18.5} km</td>
-                        <td>${r.tiempoEstimadoMin || 32} min</td>
-                        <td style="color:#15803d; font-weight:700;">S/ ${Number(r.costoEstimadoSoles || 85.0).toFixed(2)}</td>
-                        <td><span class="${badgeClass}">${r.estado || 'PLANIFICADA'}</span></td>
-                        <td style="text-align: right; white-space: nowrap;">
+                return renderRowByHeaders(tbody, {
+                    id: `<td style="font-weight:700; color:#64748b;">#RUT-${r.id}</td>`,
+                    fecha: `<td>${r.fechaRuta || 'Hoy'}</td>`,
+                    algoritmo: `<td><strong>${r.algoritmoUsado || 'Google OR-Tools'}</strong></td>`,
+                    vehiculo: `<td><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:600;">V-${r.vehiculoId || 101}</span></td>`,
+                    distancia: `<td style="font-weight:700; color:#0f172a;">${r.distanciaTotalKm || 18.5} km</td>`,
+                    tiempo: `<td>${r.tiempoEstimadoMin || 32} min</td>`,
+                    costo: `<td style="color:#15803d; font-weight:700;">S/ ${Number(r.costoEstimadoSoles || 85.0).toFixed(2)}</td>`,
+                    estado: `<td><span class="${badgeClass}">${r.estado || 'PLANIFICADA'}</span></td>`,
+                    acciones: `<td style="text-align: right; white-space: nowrap;">
                             <button class="btn-action-edit" onclick="openEditRutaModal(${r.id}, '${(r.algoritmoUsado || '').replace(/'/g, "\'")}', ${r.distanciaTotalKm || 20}, ${r.tiempoEstimadoMin || 30}, ${r.costoEstimadoSoles || 90}, '${r.estado || 'PLANIFICADA'}')">Editar</button>
                             <button class="btn-action-del" onclick="deleteRuta(${r.id})">Eliminar</button>
-                        </td>
-                    </tr>
-                `;
+                        </td>`
+                });
             }).join('');
         }
     }
@@ -3401,21 +3405,19 @@ function renderUserRows(users) {
     tbody.innerHTML = users.map(u => {
         const badgeClass = u.rol === 'ADMINISTRADOR' ? 'badge-admin' : (u.rol === 'SUPERVISOR' ? 'badge-supervisor' : 'badge-conductor');
         const delegado = u.supervisorNombre || (u.idAdminSupervisor ? 'ID #' + u.idAdminSupervisor : 'Sin Delegar (Principal)');
-        return `
-            <tr>
-                <td style="font-weight:700; color:#64748b;">#${u.idUsuario}</td>
-                <td><strong>${escapeHtml(u.nombres)} ${escapeHtml(u.apellidos || '')}</strong></td>
-                <td>${escapeHtml(u.email)}</td>
-                <td><span class="user-badge-role ${badgeClass}">${u.rol}</span></td>
-                <td style="color:#64748b;"><code>${escapeHtml(u.codEmpleado || '-')}</code> · ${escapeHtml(u.telefono || '-')}</td>
-                <td style="font-size:12px; font-weight:600; color:#1e3a8a;">👤 ${escapeHtml(delegado)}</td>
-                <td><span style="color:#16a34a; font-weight:600;">● Activo</span></td>
-                <td style="text-align:right;">
+        return renderRowByHeaders(tbody, {
+            id: `<td style="font-weight:700; color:#64748b;">#${u.idUsuario}</td>`,
+            nombre: `<td><strong>${escapeHtml(u.nombres)} ${escapeHtml(u.apellidos || '')}</strong></td>`,
+            email: `<td>${escapeHtml(u.email)}</td>`,
+            rol: `<td><span class="user-badge-role ${badgeClass}">${u.rol}</span></td>`,
+            codigo: `<td style="color:#64748b;"><code>${escapeHtml(u.codEmpleado || '-')}</code> · ${escapeHtml(u.telefono || '-')}</td>`,
+            delegado: `<td style="font-size:12px; font-weight:600; color:#1e3a8a;">👤 ${escapeHtml(delegado)}</td>`,
+            estado: `<td><span style="color:#16a34a; font-weight:600;">● Activo</span></td>`,
+            acciones: `<td style="text-align:right;">
                     <button class="btn-action-edit" onclick="openEditUserModal(${u.idUsuario}, '${escapeHtml(u.nombres)}', '${escapeHtml(u.apellidos || '')}', '${escapeHtml(u.email)}', '${u.rol}', '${escapeHtml(u.telefono || '')}', '${escapeHtml(u.codEmpleado || '')}', ${u.idAdminSupervisor || 'null'}, '${u.fechaCreacion || ''}')">Editar / Rol</button>
                     <button class="btn-action-del" onclick="deleteUser(${u.idUsuario}, '${escapeHtml(u.nombres)}')">Eliminar</button>
-                </td>
-            </tr>
-        `;
+                </td>`
+        });
     }).join('');
 }
 
@@ -3898,31 +3900,29 @@ async function loadAsignacionesData() {
                 actionBtns = `<span style="font-size:12px; color:#16a34a; font-weight:700;">Finalizada</span>`;
             }
 
-            return `
-                <tr>
-                    <td style="font-weight:700; color:#1e293b;">#ASG-${id}</td>
-                    <td>
+            return renderRowByHeaders(tbody, {
+                id: `<td style="font-weight:700; color:#1e293b;">#ASG-${id}</td>`,
+                conductor: `<td>
                         <div style="font-weight:700; color:#0f172a;">👤 ${conductor}</div>
                         <div style="font-size:11px; color:#64748b;">Lic. ${licencia}</div>
-                    </td>
-                    <td>
+                    </td>`,
+                vehiculo: `<td>
                         <div style="font-weight:600; color:#1e293b;">🚛 ${vehiculo}</div>
-                    </td>
-                    <td>
+                    </td>`,
+                pedido: `<td>
                         <span style="font-weight:700; color:#2563eb;">${pedidoId}</span>
                         <div style="font-size:11.5px; color:#475569;">${material}</div>
-                    </td>
-                    <td>
+                    </td>`,
+                cliente: `<td>
                         <div style="font-weight:600; color:#0f172a;">${cliente}</div>
                         <div style="font-size:11px; color:#64748b;">📍 ${destino}</div>
-                    </td>
-                    <td style="font-size:12px; color:#475569;">${fecha}</td>
-                    <td>${estadoBadge}</td>
-                    <td style="text-align: right; display:flex; justify-content:flex-end; gap:6px;">
+                    </td>`,
+                fecha: `<td style="font-size:12px; color:#475569;">${fecha}</td>`,
+                estado: `<td>${estadoBadge}</td>`,
+                acciones: `<td style="text-align: right; display:flex; justify-content:flex-end; gap:6px;">
                         ${actionBtns}
-                    </td>
-                </tr>
-            `;
+                    </td>`
+            });
         }).join('');
 
     } catch (err) {
@@ -4886,22 +4886,20 @@ async function cargarListaPedidosParaOptimizar() {
                     ? '<span style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; border:1px solid #fde68a;">● EN PROCESO</span>'
                     : '<span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; border:1px solid #bae6fd;">● REGISTRADO</span>');
 /*optimizar ruta pedido*/
-            return `
-                <tr>
-                    <td style="font-weight:700; color:#1e293b;">#PED-${p.idPedido}</td>
-                    <td><strong>${cliente}</strong></td>
-                    <td style="color:#0f172a; font-weight:600;">📦 ${p.tipoMaterial}</td>
-                    <td><strong style="color:#15803d;">${p.pesoT} Tn</strong></td>
-                    <td>📍 ${p.direccionDestino}</td>
-                    <td><span class="${badgeClass}">${p.prioridad}</span></td>
-                    <td>${estadoBadge}</td>
-                    <td style="text-align: right; white-space: nowrap;">
+            return renderRowByHeaders(tbody, {
+                id: `<td style="font-weight:700; color:#1e293b;">#PED-${p.idPedido}</td>`,
+                cliente: `<td><strong>${cliente}</strong></td>`,
+                material: `<td style="color:#0f172a; font-weight:600;">📦 ${p.tipoMaterial}</td>`,
+                peso: `<td><strong style="color:#15803d;">${p.pesoT} Tn</strong></td>`,
+                destino: `<td>📍 ${p.direccionDestino}</td>`,
+                prioridad: `<td><span class="${badgeClass}">${p.prioridad}</span></td>`,
+                estado: `<td>${estadoBadge}</td>`,
+                acciones: `<td style="text-align: right; white-space: nowrap;">
                         <button class="btn-sm" style="background:#2563eb; color:#fff; border:none; padding:5px 12px; border-radius:4px; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" onclick="cargarDatosDePedido(${p.idPedido})">
                             <span>⚡</span> Optimizar Pedido
                         </button>
-                    </td>
-                </tr>
-            `;
+                    </td>`
+            });
         }).join('');
     }
 }

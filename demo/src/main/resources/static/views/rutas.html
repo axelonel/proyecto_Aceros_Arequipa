@@ -108,7 +108,7 @@
                 <h3 style="font-size: 16px; font-weight: 800; color:#0f172a; margin:0;">Asignaciones de Conducción de Flota</h3>
                 <span style="font-size: 12.5px; color:#64748b;">Control interactivo: Transportista + Vehículo de Flota + Pedido Asignado</span>
             </div>
-            <button id="btnAsignarConductorRutas" class="btn-primary only-supervisor-admin" style="background:#1e3a8a; display:flex; align-items:center; gap:6px;" onclick="openAssignRouteModal()">
+            <button id="btnAsignarConductorRutas" class="btn-primary only-supervisor-admin" style="background:#1e3a8a; display:flex; align-items:center; gap:6px; " onclick="openAssignRouteModal()">
                 <span>📋</span> + Asignar Conductor a Pedido
             </button>
         </div>
@@ -116,14 +116,14 @@
             <table class="users-table">
                 <thead>
                     <tr>
-                        <th>ID Asig.</th>
-                        <th>Conductor Asignado</th>
-                        <th>Vehículo & Placa</th>
-                        <th>Pedido Vinculado</th>
-                        <th>Cliente & Destino</th>
-                        <th>Fecha Salida</th>
-                        <th>Estado</th>
-                        <th style="text-align: right;">Acciones</th>
+                        <th data-col="id">ID Asig.</th>
+                        <th data-col="conductor">Conductor Asignado</th>
+                        <th data-col="vehiculo">Vehículo & Placa</th>
+                        <th data-col="pedido">Pedido Vinculado</th>
+                        <th data-col="cliente">Cliente & Destino</th>
+                        <th data-col="fecha">Fecha Salida</th>
+                        <th data-col="estado">Estado</th>
+                        <th data-col="acciones" style="text-align: right;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="asignacionesTbody">
@@ -154,14 +154,14 @@
             <table class="users-table">
                 <thead>
                     <tr>
-                        <th>Pedido</th>
-                        <th>Cliente Solicitante</th>
-                        <th>Material & Peso</th>
-                        <th>Destino de Entrega</th>
-                        <th>Prioridad</th>
-                        <th>Estado Actual</th>
-                        <th style="text-align:center;">Avance de Flujo</th>
-                        <th style="text-align:right;">Acción Inmediata</th>
+                        <th data-col="id">Pedido</th>
+                        <th data-col="cliente">Cliente Solicitante</th>
+                        <th data-col="material">Material & Peso</th>
+                        <th data-col="destino">Destino de Entrega</th>
+                        <th data-col="prioridad">Prioridad</th>
+                        <th data-col="estado">Estado Actual</th>
+                        <th data-col="avance" style="text-align:center;">Avance de Flujo</th>
+                        <th data-col="acciones" style="text-align:right;">Acción Inmediata</th>
                     </tr>
                 </thead>
                 <tbody id="pedidosFlujoTbody">
@@ -178,15 +178,15 @@
             <table class="users-table">
                 <thead>
                     <tr>
-                        <th>ID Ruta</th>
-                        <th>Fecha</th>
-                        <th>Algoritmo / Estrategia</th>
-                        <th>Vehículo ID</th>
-                        <th>Distancia (km)</th>
-                        <th>Tiempo (min)</th>
-                        <th>Costo Estimado</th>
-                        <th>Estado</th>
-                        <th style="text-align: right;">Acciones</th>
+                        <th data-col="id">ID Ruta</th>
+                        <th data-col="fecha">Fecha</th>
+                        <th data-col="algoritmo">Algoritmo / Estrategia</th>
+                        <th data-col="vehiculo">Vehículo ID</th>
+                        <th data-col="distancia">Distancia (km)</th>
+                        <th data-col="tiempo">Tiempo (min)</th>
+                        <th data-col="costo">Costo Estimado</th>
+                        <th data-col="estado">Estado</th>
+                        <th data-col="acciones" style="text-align: right;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="rutasTbody">
